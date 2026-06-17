@@ -1,0 +1,500 @@
+<!DOCTYPE html>
+<html lang="cs">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, viewport-fit=cover">
+<title>Foto koláž</title>
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="theme-color" content="#14130f">
+<style>
+:root{
+  --bg:#14130f;
+  --panel:#1c1a16;
+  --panel-2:#221f1a;
+  --border:#34302a;
+  --text:#f1ece2;
+  --muted:#a39a8c;
+  --accent:#ff7a3d;
+  --accent-soft:rgba(255,122,61,.16);
+  --danger:#c9504a;
+  --radius:14px;
+}
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent;}
+html,body{margin:0;padding:0;background:var(--bg);color:var(--text);
+  font-family:-apple-system,BlinkMacSystemFont,"SF Pro Text",system-ui,sans-serif;
+  -webkit-font-smoothing:antialiased;}
+.mono{font-family:ui-monospace,"SF Mono",Menlo,monospace;}
+header{padding:22px 18px 14px;border-bottom:1px solid var(--border);}
+header h1{margin:0;font-size:1.32rem;letter-spacing:.2px;}
+header p{margin:6px 0 0;color:var(--muted);font-size:.86rem;line-height:1.4;}
+main{max-width:560px;margin:0 auto;padding:16px 14px 110px;}
+.card{background:var(--panel);border:1px solid var(--border);border-radius:var(--radius);
+  padding:16px;margin-bottom:14px;}
+.eyebrow{font-size:.68rem;letter-spacing:1.2px;text-transform:uppercase;color:var(--accent);
+  margin:0 0 10px;font-family:ui-monospace,"SF Mono",Menlo,monospace;}
+h2{font-size:1rem;margin:0 0 4px;}
+.hint{color:var(--muted);font-size:.82rem;margin:0 0 12px;line-height:1.4;}
+
+/* --- chip buttons (poměry stran) --- */
+.chips{display:flex;flex-wrap:wrap;gap:8px;}
+.chip{appearance:none;border:1px solid var(--border);background:var(--panel-2);color:var(--text);
+  border-radius:10px;padding:9px 13px;font-size:.92rem;font-family:ui-monospace,"SF Mono",Menlo,monospace;
+  min-height:40px;}
+.chip.active{border-color:var(--accent);background:var(--accent-soft);color:var(--accent);}
+
+/* --- stepper (řádky / sloupce) --- */
+.stepper-row{display:flex;align-items:center;gap:16px;margin-bottom:10px;}
+.stepper-row label{flex:0 0 90px;font-size:.9rem;color:var(--muted);}
+.stepper{display:flex;align-items:center;gap:0;border:1px solid var(--border);border-radius:10px;overflow:hidden;}
+.stepper button{width:44px;height:44px;border:none;background:var(--panel-2);color:var(--text);
+  font-size:1.2rem;line-height:1;}
+.stepper button:active{background:var(--accent-soft);color:var(--accent);}
+.stepper .val{width:46px;text-align:center;font-family:ui-monospace,"SF Mono",Menlo,monospace;font-size:1.05rem;}
+.grid-readout{color:var(--muted);font-size:.82rem;margin-top:2px;}
+
+/* --- mezery / slider --- */
+.gap-row{display:flex;align-items:center;gap:12px;}
+input[type=range]{flex:1;accent-color:var(--accent);height:30px;}
+.gap-val{width:54px;text-align:right;font-family:ui-monospace,"SF Mono",Menlo,monospace;color:var(--accent);}
+
+.swatches{display:flex;gap:10px;margin-top:10px;}
+.swatch{width:54px;height:54px;border-radius:10px;border:2px solid var(--border);position:relative;}
+.swatch[data-c="#ffffff"]{background:#fff;}
+.swatch[data-c="#000000"]{background:#000;}
+.swatch.selected{border-color:var(--accent);box-shadow:0 0 0 3px var(--accent-soft);}
+
+/* --- fotky --- */
+.upload-btn{display:flex;align-items:center;justify-content:center;gap:8px;width:100%;
+  border:1.5px dashed var(--border);border-radius:12px;padding:18px;color:var(--muted);
+  background:transparent;font-size:.95rem;min-height:56px;}
+.upload-btn:active{border-color:var(--accent);color:var(--accent);}
+#fileInput{display:none;}
+.need-line{display:flex;justify-content:space-between;align-items:baseline;margin:12px 0 10px;font-size:.84rem;}
+.need-line .count{font-family:ui-monospace,"SF Mono",Menlo,monospace;}
+.need-ok{color:#8fd19e;}
+.need-warn{color:var(--accent);}
+.thumbs{display:grid;grid-template-columns:repeat(4,1fr);gap:8px;}
+.thumb{position:relative;aspect-ratio:1/1;border-radius:8px;overflow:hidden;background:var(--panel-2);
+  border:1px solid var(--border);}
+.thumb img{width:100%;height:100%;object-fit:cover;display:block;}
+.thumb .idx{position:absolute;top:4px;left:4px;background:rgba(0,0,0,.55);color:#fff;font-size:.66rem;
+  font-family:ui-monospace,"SF Mono",Menlo,monospace;padding:2px 5px;border-radius:5px;}
+.thumb .ops{position:absolute;bottom:4px;left:4px;right:4px;display:flex;gap:4px;justify-content:space-between;}
+.thumb .ops button{flex:1;background:rgba(20,19,15,.78);color:var(--text);border:none;border-radius:5px;
+  font-size:.78rem;height:24px;}
+.thumb .ops button.rm{color:var(--danger);}
+.clear-link{display:inline-block;margin-top:10px;color:var(--muted);font-size:.8rem;border:none;background:none;
+  text-decoration:underline;}
+
+/* --- náhled s ořezovými značkami --- */
+.preview-wrap{position:relative;padding:18px;background:var(--panel-2);border-radius:12px;}
+.preview-wrap canvas{display:block;width:100%;height:auto;border-radius:4px;background:#000;}
+.corner{position:absolute;width:20px;height:20px;}
+.corner.tl{top:6px;left:6px;border-top:2px solid var(--accent);border-left:2px solid var(--accent);}
+.corner.tr{top:6px;right:6px;border-top:2px solid var(--accent);border-right:2px solid var(--accent);}
+.corner.bl{bottom:6px;left:6px;border-bottom:2px solid var(--accent);border-left:2px solid var(--accent);}
+.corner.br{bottom:6px;right:6px;border-bottom:2px solid var(--accent);border-right:2px solid var(--accent);}
+.dims{text-align:center;color:var(--muted);font-size:.78rem;margin-top:8px;font-family:ui-monospace,"SF Mono",Menlo,monospace;}
+
+/* --- akční lišta dole --- */
+.actions{position:fixed;left:0;right:0;bottom:0;background:linear-gradient(to top, var(--bg) 70%, transparent);
+  padding:18px 14px 22px;display:flex;gap:10px;justify-content:center;}
+.actions .wrap{max-width:560px;width:100%;display:flex;gap:10px;}
+.btn{flex:1;border:none;border-radius:12px;padding:14px 10px;font-size:.95rem;font-weight:600;min-height:50px;}
+.btn.primary{background:var(--accent);color:#1a1208;}
+.btn.secondary{background:var(--panel-2);color:var(--text);border:1px solid var(--border);}
+.btn:disabled{opacity:.4;}
+footer{text-align:center;color:var(--muted);font-size:.74rem;padding:6px 16px 14px;}
+</style>
+</head>
+<body>
+
+<header>
+  <h1>Foto koláž</h1>
+  <p>Vlastní mřížková koláž z fotek z galerie. Vše se počítá přímo v telefonu — nic se nikam neodesílá.</p>
+</header>
+
+<main>
+
+  <section class="card">
+    <p class="eyebrow">Krok 1 — Mřížka</p>
+    <h2>Počet řádků a sloupců</h2>
+    <p class="hint">Určuje, kolik fotek a v jakém rozložení bude koláž mít.</p>
+    <div class="stepper-row">
+      <label>Sloupce</label>
+      <div class="stepper">
+        <button type="button" data-act="cols-" aria-label="méně sloupců">–</button>
+        <div class="val mono" id="colsVal">2</div>
+        <button type="button" data-act="cols+" aria-label="více sloupců">+</button>
+      </div>
+    </div>
+    <div class="stepper-row">
+      <label>Řádky</label>
+      <div class="stepper">
+        <button type="button" data-act="rows-" aria-label="méně řádků">–</button>
+        <div class="val mono" id="rowsVal">2</div>
+        <button type="button" data-act="rows+" aria-label="více řádků">+</button>
+      </div>
+    </div>
+    <p class="grid-readout" id="gridReadout"></p>
+  </section>
+
+  <section class="card">
+    <p class="eyebrow">Krok 2 — Vstupní poměr</p>
+    <h2>Ořez jednotlivých fotek</h2>
+    <p class="hint">Každá fotka se automaticky vystředí a ořízne na tento poměr stran.</p>
+    <div class="chips" id="inputRatioChips"></div>
+  </section>
+
+  <section class="card">
+    <p class="eyebrow">Krok 3 — Výstupní poměr</p>
+    <h2>Tvar celé koláže</h2>
+    <p class="hint">Pokud mřížka přesně nevyplní tento poměr, doplní se okraje barvou z kroku 4 — fotky se nikdy nezdeformují.</p>
+    <div class="chips" id="outputRatioChips"></div>
+  </section>
+
+  <section class="card">
+    <p class="eyebrow">Krok 4 — Mezery a pozadí</p>
+    <h2>Mezery mezi fotkami</h2>
+    <div class="gap-row">
+      <input type="range" id="gapRange" min="0" max="60" value="12">
+      <div class="gap-val mono" id="gapVal">12 px</div>
+    </div>
+    <p class="hint" style="margin-top:14px;">Barva mezer a okrajů</p>
+    <div class="swatches">
+      <button type="button" class="swatch selected" data-c="#ffffff" aria-label="bílá"></button>
+      <button type="button" class="swatch" data-c="#000000" aria-label="černá"></button>
+    </div>
+  </section>
+
+  <section class="card">
+    <p class="eyebrow">Krok 5 — Fotky</p>
+    <h2>Nahrát fotky z galerie</h2>
+    <button type="button" class="upload-btn" id="uploadBtn">＋ Přidat fotky</button>
+    <input type="file" id="fileInput" accept="image/*" multiple>
+    <div class="need-line">
+      <span class="hint" style="margin:0;">Potřebuješ <span class="count" id="needCount">4</span> fotek</span>
+      <span class="count" id="haveCount">máš 0</span>
+    </div>
+    <div class="thumbs" id="thumbs"></div>
+    <button type="button" class="clear-link" id="clearAll">Vymazat všechny fotky</button>
+  </section>
+
+  <section class="card">
+    <p class="eyebrow">Náhled</p>
+    <h2>Živý náhled koláže</h2>
+    <div class="preview-wrap">
+      <span class="corner tl"></span><span class="corner tr"></span>
+      <span class="corner bl"></span><span class="corner br"></span>
+      <canvas id="canvas" width="800" height="800"></canvas>
+    </div>
+    <p class="dims" id="dimsLabel"></p>
+  </section>
+
+</main>
+
+<div class="actions">
+  <div class="wrap">
+    <button type="button" class="btn secondary" id="downloadBtn" disabled>Stáhnout obrázek</button>
+    <button type="button" class="btn primary" id="shareBtn" disabled>Uložit do Fotek</button>
+  </div>
+</div>
+
+<footer>Foto koláž · pracuje offline, bez internetu</footer>
+
+<script>
+(function(){
+  "use strict";
+
+  var RATIOS = [
+    {label:"1:1", w:1, h:1},
+    {label:"3:2", w:3, h:2},
+    {label:"2:3", w:2, h:3},
+    {label:"4:3", w:4, h:3},
+    {label:"3:4", w:3, h:4}
+  ];
+
+  var state = {
+    cols: 2,
+    rows: 2,
+    inputRatio: RATIOS[0],
+    outputRatio: RATIOS[0],
+    gap: 12,
+    bg: "#ffffff",
+    images: [] // {img: HTMLImageElement}
+  };
+
+  var MAX_COLS = 8, MAX_ROWS = 8, MIN_GRID = 1;
+  var BASE_CELL = 640;     // výchozí šířka jedné buňky v px (kvalita)
+  var MAX_CANVAS_DIM = 2800; // pojistka proti příliš velkému plátnu na mobilu
+
+  var canvas = document.getElementById("canvas");
+  var ctx = canvas.getContext("2d");
+
+  // ---------- UI: poměry stran (chips) ----------
+  function buildRatioChips(containerId, onPick, current){
+    var el = document.getElementById(containerId);
+    el.innerHTML = "";
+    RATIOS.forEach(function(r){
+      var b = document.createElement("button");
+      b.type = "button";
+      b.className = "chip" + (r === current ? " active" : "");
+      b.textContent = r.label;
+      b.addEventListener("click", function(){
+        Array.prototype.forEach.call(el.children, function(c){ c.classList.remove("active"); });
+        b.classList.add("active");
+        onPick(r);
+        render();
+      });
+      el.appendChild(b);
+    });
+  }
+  buildRatioChips("inputRatioChips", function(r){ state.inputRatio = r; }, state.inputRatio);
+  buildRatioChips("outputRatioChips", function(r){ state.outputRatio = r; }, state.outputRatio);
+
+  // ---------- UI: stepper řádky/sloupce ----------
+  document.querySelectorAll("[data-act]").forEach(function(btn){
+    btn.addEventListener("click", function(){
+      var act = btn.getAttribute("data-act");
+      if(act === "cols-") state.cols = Math.max(MIN_GRID, state.cols - 1);
+      if(act === "cols+") state.cols = Math.min(MAX_COLS, state.cols + 1);
+      if(act === "rows-") state.rows = Math.max(MIN_GRID, state.rows - 1);
+      if(act === "rows+") state.rows = Math.min(MAX_ROWS, state.rows + 1);
+      document.getElementById("colsVal").textContent = state.cols;
+      document.getElementById("rowsVal").textContent = state.rows;
+      render();
+    });
+  });
+
+  // ---------- UI: mezery ----------
+  var gapRange = document.getElementById("gapRange");
+  gapRange.addEventListener("input", function(){
+    state.gap = parseInt(gapRange.value, 10);
+    document.getElementById("gapVal").textContent = state.gap + " px";
+    render();
+  });
+
+  // ---------- UI: barva pozadí ----------
+  document.querySelectorAll(".swatch").forEach(function(sw){
+    sw.addEventListener("click", function(){
+      document.querySelectorAll(".swatch").forEach(function(s){ s.classList.remove("selected"); });
+      sw.classList.add("selected");
+      state.bg = sw.getAttribute("data-c");
+      render();
+    });
+  });
+
+  // ---------- UI: nahrávání fotek ----------
+  var fileInput = document.getElementById("fileInput");
+  document.getElementById("uploadBtn").addEventListener("click", function(){ fileInput.click(); });
+
+  fileInput.addEventListener("change", function(){
+    var files = Array.prototype.slice.call(fileInput.files || []);
+    files.forEach(function(file){
+      var reader = new FileReader();
+      reader.onload = function(){
+        var img = new Image();
+        img.onload = function(){
+          state.images.push({img: img});
+          renderThumbs();
+          render();
+        };
+        img.src = reader.result;
+      };
+      reader.readAsDataURL(file);
+    });
+    fileInput.value = "";
+  });
+
+  document.getElementById("clearAll").addEventListener("click", function(){
+    state.images = [];
+    renderThumbs();
+    render();
+  });
+
+  function renderThumbs(){
+    var wrap = document.getElementById("thumbs");
+    wrap.innerHTML = "";
+    state.images.forEach(function(item, i){
+      var d = document.createElement("div");
+      d.className = "thumb";
+      var img = document.createElement("img");
+      img.src = item.img.src;
+      d.appendChild(img);
+
+      var idx = document.createElement("div");
+      idx.className = "idx";
+      idx.textContent = (i+1);
+      d.appendChild(idx);
+
+      var ops = document.createElement("div");
+      ops.className = "ops";
+
+      var left = document.createElement("button");
+      left.textContent = "←";
+      left.disabled = (i === 0);
+      left.addEventListener("click", function(){
+        var tmp = state.images[i-1];
+        state.images[i-1] = state.images[i];
+        state.images[i] = tmp;
+        renderThumbs(); render();
+      });
+
+      var rm = document.createElement("button");
+      rm.textContent = "✕";
+      rm.className = "rm";
+      rm.addEventListener("click", function(){
+        state.images.splice(i,1);
+        renderThumbs(); render();
+      });
+
+      var right = document.createElement("button");
+      right.textContent = "→";
+      right.disabled = (i === state.images.length - 1);
+      right.addEventListener("click", function(){
+        var tmp = state.images[i+1];
+        state.images[i+1] = state.images[i];
+        state.images[i] = tmp;
+        renderThumbs(); render();
+      });
+
+      ops.appendChild(left);
+      ops.appendChild(rm);
+      ops.appendChild(right);
+      d.appendChild(ops);
+      wrap.appendChild(d);
+    });
+    document.getElementById("haveCount").textContent = "máš " + state.images.length;
+  }
+
+  // ---------- vykreslení koláže ----------
+  function centerCropDraw(img, dx, dy, dw, dh){
+    var iw = img.naturalWidth, ih = img.naturalHeight;
+    var imgRatio = iw / ih;
+    var cellRatio = dw / dh;
+    var sx, sy, sw, sh;
+    if(imgRatio > cellRatio){
+      sh = ih;
+      sw = ih * cellRatio;
+      sx = (iw - sw) / 2;
+      sy = 0;
+    } else {
+      sw = iw;
+      sh = iw / cellRatio;
+      sx = 0;
+      sy = (ih - sh) / 2;
+    }
+    ctx.drawImage(img, sx, sy, sw, sh, dx, dy, dw, dh);
+  }
+
+  function computeLayout(){
+    var cols = state.cols, rows = state.rows;
+    var cellW = BASE_CELL;
+    var cellH = cellW * (state.inputRatio.h / state.inputRatio.w);
+    var gap = state.gap;
+
+    var gridW = cols * cellW + (cols + 1) * gap;
+    var gridH = rows * cellH + (rows + 1) * gap;
+
+    var targetRatio = state.outputRatio.w / state.outputRatio.h;
+
+    var canvasW = gridW, canvasH = gridW / targetRatio;
+    if(canvasH < gridH){
+      canvasH = gridH;
+      canvasW = gridH * targetRatio;
+    }
+
+    // pojistka na maximální velikost plátna (výkon na mobilu)
+    var maxDim = Math.max(canvasW, canvasH);
+    if(maxDim > MAX_CANVAS_DIM){
+      var scale = MAX_CANVAS_DIM / maxDim;
+      cellW *= scale; cellH *= scale; gap *= scale;
+      gridW *= scale; gridH *= scale;
+      canvasW *= scale; canvasH *= scale;
+    }
+
+    return {
+      cols: cols, rows: rows, cellW: cellW, cellH: cellH, gap: gap,
+      gridW: gridW, gridH: gridH,
+      canvasW: Math.round(canvasW), canvasH: Math.round(canvasH),
+      offsetX: (canvasW - gridW) / 2, offsetY: (canvasH - gridH) / 2
+    };
+  }
+
+  function render(){
+    var L = computeLayout();
+    canvas.width = L.canvasW;
+    canvas.height = L.canvasH;
+
+    ctx.fillStyle = state.bg;
+    ctx.fillRect(0, 0, L.canvasW, L.canvasH);
+
+    var needed = L.cols * L.rows;
+    for(var r = 0; r < L.rows; r++){
+      for(var c = 0; c < L.cols; c++){
+        var idx = r * L.cols + c;
+        var x = L.offsetX + L.gap + c * (L.cellW + L.gap);
+        var y = L.offsetY + L.gap + r * (L.cellH + L.gap);
+        if(state.images[idx]){
+          centerCropDraw(state.images[idx].img, x, y, L.cellW, L.cellH);
+        }
+      }
+    }
+
+    document.getElementById("needCount").textContent = needed;
+    document.getElementById("gridReadout").textContent =
+      L.cols + " × " + L.rows + " = " + needed + " fotek, poměr buňky " + state.inputRatio.label;
+    document.getElementById("dimsLabel").textContent = L.canvasW + " × " + L.canvasH + " px";
+
+    var needLine = document.querySelector(".need-line .count");
+    var have = state.images.length;
+    var haveEl = document.getElementById("haveCount");
+    haveEl.className = "count " + (have >= needed ? "need-ok" : "need-warn");
+
+    var enough = have >= needed && needed > 0;
+    document.getElementById("downloadBtn").disabled = !enough;
+    document.getElementById("shareBtn").disabled = !enough;
+  }
+
+  // ---------- export ----------
+  function toJpegBlob(cb){
+    canvas.toBlob(cb, "image/jpeg", 0.92);
+  }
+
+  document.getElementById("downloadBtn").addEventListener("click", function(){
+    toJpegBlob(function(blob){
+      var url = URL.createObjectURL(blob);
+      var a = document.createElement("a");
+      a.href = url;
+      a.download = "kolaz.jpg";
+      document.body.appendChild(a);
+      a.click();
+      document.body.removeChild(a);
+      setTimeout(function(){ URL.revokeObjectURL(url); }, 4000);
+    });
+  });
+
+  document.getElementById("shareBtn").addEventListener("click", function(){
+    toJpegBlob(function(blob){
+      var file = new File([blob], "kolaz.jpg", {type: "image/jpeg"});
+      if(navigator.canShare && navigator.canShare({files: [file]})){
+        navigator.share({files: [file], title: "Koláž"}).catch(function(){});
+      } else {
+        var url = URL.createObjectURL(blob);
+        var a = document.createElement("a");
+        a.href = url; a.download = "kolaz.jpg";
+        document.body.appendChild(a); a.click(); document.body.removeChild(a);
+        setTimeout(function(){ URL.revokeObjectURL(url); }, 4000);
+      }
+    });
+  });
+
+  // ---------- start ----------
+  renderThumbs();
+  render();
+})();
+</script>
+</body>
+</html>
